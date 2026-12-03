@@ -1021,7 +1021,7 @@ function kkOpt(w){ w = String(w == null ? '' : w).trim(); return (window.KK && w
           <label class="seg-opt"><input type="radio" name="rangeP" value="0" checked><span>全部</span></label>
         </div>
       </div>
-      <details class="ord-more" id="orderNote"><summary>這幾種順序怎麼排？</summary><div><b>由易到難</b>以一篇文章為單位：先算出這一篇各題全體考生答對率的平均，再從平均最高的文章出起；<b>由難到易</b>則反過來；<b>依年份</b>是新的年度在前；同一年先出正式考試，再出補考、試辦考試或參考試卷，各卷內照題號順序。這三種順序都會先出你<b>還沒做完</b>的文章（作答過的空格就算做過，答錯也算），做到一半的文章只出還沒做的空格，所以下一回會接著上一回出；如果整個範圍都做過了，就再練一輪。由易到難、由難到易時，平均答對率相同，年度較新的排前面；沒有官方答對率的文章（83–90 年學測、補考、試辦考試、參考試卷與改編練習）排在最後，排在最後不代表比較難，只是沒有數據可以排（依年份時不特別挪後，改編練習則排在歷屆試題之後）。答對率是各年當屆考生的結果，不同年度只能大致比較。單題模式下，這三種順序都是一篇一篇接著出，同一篇的空格照題號順序。至於<b>隨機</b>，是從符合條件的文章裡任意抽，做過的文章也可能再出現；單題模式下，抽到的文章的空格會打散出題。</div></details>
+      <details class="ord-more" id="orderNote"><summary>這幾種順序怎麼排？</summary><div><p style="margin:6px 0 0;"><b>由易到難</b>：以一篇文章為單位，先算出這一篇各題全體考生答對率的平均，再從平均最高的文章開始出；<b>由難到易</b>則反過來。兩種順序遇到平均答對率相同的文章，都是年度較新的排前面。</p><p style="margin:6px 0 0;"><b>依年份</b>：新的年度在前；同一年先出正式考試，再出補考、試辦考試或參考試卷，各卷內照題號順序。改編練習排在歷屆試題之後。</p><p style="margin:6px 0 0;"><b>隨機</b>：從符合條件的文章裡任意抽，做過的文章也可能再出現；單題模式下，抽到的文章的空格會打散出題。</p><p style="margin:6px 0 0;"><b>共同的規則</b>：由易到難、由難到易、依年份這三種順序，都會先出你<b>還沒做完</b>的文章（作答過的空格就算做過，答錯也算），做到一半的文章只出還沒做的空格，所以下一回會接著上一回出；如果整個範圍都做過了，就再練一輪。單題模式下，這三種順序都是一篇一篇接著出，同一篇的空格照題號順序。</p><p style="margin:6px 0 0;"><b>沒有答對率的文章</b>：83–90 年學測、補考、試辦考試、參考試卷與改編練習沒有官方答對率，排在最後（依年份時，歷屆試題不特別挪後，改編練習仍排在歷屆試題之後）。排在最後不代表比較難，只是沒有數據可以排。答對率是各年當屆考生的結果，不同年度只能大致比較。</p></div></details>
 
       <label style="display:flex; align-items:center; gap:8px; margin-top:16px; font-size:13px; color:var(--ink-soft); cursor:pointer; font-family:'IBM Plex Mono','Noto Sans TC',monospace;">
         <input type="checkbox" id="testModeToggle" style="width:16px; height:16px; cursor:pointer;">
@@ -1961,7 +1961,8 @@ function showRoundResult(){
     let rate = '沒有官方答對率';
     if(m.rate != null){
       const low = ITEMS.filter(it => it.passageId === pid && typeof it.accuracyRate === 'number' && it.accuracyRate <= 25).length;
-      rate = '全體考生答對率平均 ' + m.rate.toFixed(1) + '%' + (low ? '（其中 ' + low + ' 題在 25% 以下）' : '');
+      const part = b.n && b.n < m.n ? '整篇' : '';   // 只練了這篇的部分空格時，標明全體平均是整篇的
+      rate = part + '全體考生平均答對率 ' + m.rate.toFixed(1) + '%' + (low ? '（整篇有 ' + low + ' 題在 25% 以下）' : '');
     }
     const mine = b.n ? '你答對 ' + b.c + '／' + b.n + '（' + Math.round(b.c / b.n * 100) + '%）' : '你答對 0／0';
     return '<li><span class="rl-main">' + escapeHtml(yearLabel(p.year || m.year || '', p) + passRangeText(pid)) + '</span><span class="rl-sub">' + mine + ' · ' + rate + '</span></li>';
@@ -1973,7 +1974,7 @@ function showRoundResult(){
   lines.push(c.label + '共 ' + P + ' 篇，你已做完 ' + D + ' 篇。' + ((D === P && c.mode !== 'rand' && !c.all) ? '都做完了；再按「接著練下一回」，會再練一輪。' : ''));
   if(c.mode !== 'rand' && c.mode !== 'year' && c.noRate) lines.push('這一回有 ' + c.noRate + ' 篇沒有官方答對率，所以排在最後。');
   if(testMode) lines.push('這一回是測試模式，沒有計入學習歷程與錯題本。');
-  else if(st.w) lines.push('這一回答錯的 ' + st.w + ' 題，已放進錯題本，可以隨時複習。');
+  else if(st.w) lines.push('這一回答錯的 ' + st.w + ' 題已放進錯題本，隨時可複習。');
   document.getElementById('roundProg').textContent = lines.join('\n');
   const nb = document.getElementById('roundNextBtn');
   if(c.next && !c.all){ nb.style.display = 'block'; nb.textContent = c.mode === 'rand' ? '再練一回（隨機）' : '接著練下一回（' + orderName(c.mode) + '）'; }
@@ -2313,15 +2314,15 @@ function updateTranslationBox(){
   const linkText = document.getElementById('viewFullLinkText');
   const linkBtn = document.getElementById('viewFullLink');
   // 這一回同一篇還有空格沒寫：答完一格先不放整篇中譯與全文解答，免得洩漏後面的答案
-  let rest = 0;
+  let rest = 0, restQ = 0;
   box.classList.remove('nozh');
   if(singleAnswered){
     const dm = doneIdMap(), later = new Set(singleQueue.slice(singleIdx+1).map(x => x.id));
-    ITEMS.forEach(x => { if(x.passageId === it.passageId && x.id !== it.id && (later.has(x.id) || !dm[x.id])) rest++; });
+    ITEMS.forEach(x => { if(x.passageId === it.passageId && x.id !== it.id && (later.has(x.id) || !dm[x.id])){ rest++; if(later.has(x.id)) restQ++; } });
   }
   if(rest){
     _fullViewExpanded = false;
-    box.innerHTML = '<span style="color:var(--ink-soft);">這一篇還有 ' + rest + ' 格還沒作答，中譯和全文解答先收起來，答完最後一格就會出現。</span>';
+    box.innerHTML = '<span style="color:var(--ink-soft);">這一篇還有 ' + rest + ' 格沒作答，中譯和全文解答先收起來，' + (restQ === rest ? '答完最後一格就會出現。' : '等其他空格都做過就會出現。') + '</span>';
     box.classList.add('show', 'nozh'); if(linkBtn) linkBtn.style.display = 'none';
     return;
   }
