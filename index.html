@@ -2013,7 +2013,8 @@ function showRoundResult(){
   lines.push(c.label + '共 ' + P + ' 篇，你已做完 ' + D + ' 篇。' + ((D === P && c.mode !== 'rand' && !c.all) ? '都做完了；再按「接著練下一回」，會再練一輪。' : ''));
   if(c.mode !== 'rand' && c.mode !== 'year' && c.noRate) lines.push('這一回有 ' + c.noRate + ' 篇沒有官方答對率，所以列在最後。');
   if(testMode) lines.push('這一回是測試模式，沒有計入學習歷程與錯題本。');
-  else if(st.w) lines.push('這一回答錯的 ' + st.w + ' 題已放進錯題本，隨時可複習。');
+  else if(st.w + (st.pw||0)) lines.push('這一回答錯的 ' + (st.w + (st.pw||0)) + ' 題已放進錯題本，隨時可複習。');
+  if(!testMode && st.pk) lines.push('另有 ' + st.pk + ' 格是看過全文解答後才作答，不列入答對紀錄。');
   document.getElementById('roundProg').textContent = lines.join('\n');
   const nb = document.getElementById('roundNextBtn');
   if(c.next && !c.all){ nb.style.display = 'block'; nb.textContent = c.mode === 'rand' ? '再練一回（隨機）' : '接著練下一回（' + orderName(c.mode) + '）'; }
@@ -2174,6 +2175,7 @@ function toggleClamp(el){
 }
 
 function renderSingle(){
+  _forceZh = false; _fullViewExpanded = false; _zhOnly = false;
   singleAnswered = false;
   const it = singleQueue[singleIdx];
   const passage = PASSAGES[it.passageId];
@@ -2233,7 +2235,8 @@ function answerSingle(letter){
   singleAnswered = true;
   const it = singleQueue[singleIdx];
   const correct = letter === it.answer;
-  noteAnswer(it, correct);
+  const peekedNow = !testMode && !!_peeked[it.id];
+  if(!peekedNow) noteAnswer(it, correct);   // 看過解答的空格不算進這一回的答對率
   if(!testMode) memDone[it.id] = 1; else memTest[it.id] = 1;
   document.querySelectorAll('#singleOptions .opt').forEach(el=>{
     el.classList.add('locked');
@@ -2253,7 +2256,13 @@ function answerSingle(letter){
   const filledMap = {}; filledMap[it.blankNum] = {letter: it.options[it.answer], correct:true};
   document.getElementById('singlePassage').innerHTML = renderPassageHTML(sentenceText, numsInSnippet, null, filledMap);
 
-  if(!testMode){
+  if(peekedNow){
+    // 看過解答的空格：照樣算做過；答錯進錯題本，答對不移出錯題本，也不寫進答對紀錄
+    if(!correct) addWrong(it.id);
+    if(rstats){ rstats.pk = (rstats.pk||0) + 1; if(!correct) rstats.pw = (rstats.pw||0) + 1; }
+    try{ if(window.SCProgress) SCProgress.mark('gsat-cloze', it.id); }catch(e){}
+    delete _peeked[it.id]; savePeek();
+  } else if(!testMode){
     if(correct){ removeWrong(it.id); }
     else{ addWrong(it.id); }
     addHistoryEntry(it, correct);
@@ -2263,6 +2272,7 @@ function answerSingle(letter){
   document.getElementById('singleNote').textContent = correct
     ? '答對了！文法點：'+it.category
     : '正解是 '+it.answer+'（'+it.options[it.answer]+'）－文法點：'+it.category;
+  if(peekedNow) document.getElementById('singleNote').textContent += correct ? '（你看過這一篇的全文解答，這一格答對也不列入答對紀錄；如果它在錯題本裡，會繼續留著）' : '（你看過這一篇的全文解答，這一格不列入答對紀錄；答錯一樣放進錯題本）';
   document.getElementById('singleExplain').classList.add('show');
   document.getElementById('singleNextBtn').style.display = '';
   document.getElementById('singleReportId').textContent = '題目編號：'+it.id+'（已自動幫你填到回報表單裡）';
@@ -2345,7 +2355,26 @@ function answerSingle(letter){
   updateTranslationBox();
 }
 
-let _fullViewExpanded = false;
+let _fullViewExpanded = false, _forceZh = false;
+/* 「看過解答」：學生按「看中譯和解答」之後，那一篇還沒作答的空格不列入答對紀錄。
+   存在 localStorage（重新整理、離開再進來仍在）；每一格作答後才刪除，沒有別的清除時機。 */
+const PEEK_KEY = 'gcClozePeekV1';
+let _peeked = {}; try{ _peeked = JSON.parse(localStorage.getItem(PEEK_KEY) || '{}') || {}; }catch(e){ _peeked = {}; }
+function savePeek(){ try{ localStorage.setItem(PEEK_KEY, JSON.stringify(_peeked)); }catch(e){} }
+let _zhOnly = false;
+function passagePeeked(pid){ return ITEMS.some(x => x.passageId === pid && _peeked[x.id]); }
+/* 這一篇「還沒作答」的空格：按鈕標記與提示句的格數用同一個條件 */
+function restItems(it){
+  const dm = doneIdMap(), later = new Set(singleQueue.slice(singleIdx+1).map(x => x.id));
+  return ITEMS.filter(x => x.passageId === it.passageId && x.id !== it.id && (later.has(x.id) || !dm[x.id]));
+}
+function peekPassage(){
+  const it = singleQueue[singleIdx];
+  restItems(it).forEach(x => { _peeked[x.id] = 1; }); savePeek();
+  _zhOnly = false; _forceZh = true; _fullViewExpanded = true; updateTranslationBox();
+  const b = document.getElementById('singleTranslation'); b.setAttribute('tabindex','-1'); try{ b.focus({preventScroll:true}); }catch(e){}
+}
+function peekZhOnly(){ _zhOnly = true; updateTranslationBox(); }
 function updateTranslationBox(){
   const it = singleQueue[singleIdx];
   const passage = PASSAGES[it.passageId];
@@ -2355,13 +2384,21 @@ function updateTranslationBox(){
   // 這一回同一篇還有空格沒寫：答完一格先不放整篇中譯與全文解答，免得洩漏後面的答案
   let rest = 0, restQ = 0;
   box.classList.remove('nozh');
-  if(singleAnswered){
-    const dm = doneIdMap(), later = new Set(singleQueue.slice(singleIdx+1).map(x => x.id));
-    ITEMS.forEach(x => { if(x.passageId === it.passageId && x.id !== it.id && (later.has(x.id) || !dm[x.id])){ rest++; if(later.has(x.id)) restQ++; } });
+  if(singleAnswered && !testMode && passagePeeked(it.passageId) && !_forceZh){ _forceZh = true; _fullViewExpanded = false; }
+  if(singleAnswered && !_forceZh){
+    const later = new Set(singleQueue.slice(singleIdx+1).map(x => x.id));
+    restItems(it).forEach(x => { rest++; if(later.has(x.id)) restQ++; });
   }
   if(rest){
     _fullViewExpanded = false;
-    box.innerHTML = '<span style="color:var(--ink-soft);">這一篇還有 ' + rest + ' 格沒作答，中譯和全文解答先收起來，' + (restQ === rest ? '答完最後一格就會出現。' : '等其他空格都做過就會出現。') + '</span>';
+    const zhH = passage.zh ? escapeHtml(passage.zh) : '（本篇尚無中譯）';
+    const btn = 'class="context-btn" style="font-family:inherit;margin:0 8px 8px 0"';
+    if(_zhOnly && !testMode){
+      box.innerHTML = zhH + '<div style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--rule); color:var(--ink-soft);">這是中譯，空格的答案還遮著，不影響答對紀錄。如果再看全文解答，還沒作答的空格仍算做過，但不列入答對紀錄；答錯一樣放進錯題本。</div><div style="margin-top:10px"><button type="button" ' + btn + ' onclick="peekPassage()">看全文解答</button></div>';
+      box.classList.add('show'); if(linkBtn) linkBtn.style.display = 'none';
+      return;
+    }
+    box.innerHTML = '<span style="color:var(--ink-soft);">這一篇還有 ' + rest + ' 格沒作答，全文解答' + (restQ === rest ? '答完最後一格才會出現。' : '要等其他空格都作答完才會出現。') + (testMode ? '' : '想先看懂文章，可以只看中譯，不影響答對紀錄；如果先看全文解答，還沒作答的空格不列入答對紀錄，答錯一樣放進錯題本。') + '</span>' + (testMode ? '' : '<div style="margin-top:10px"><button type="button" ' + btn + ' onclick="peekZhOnly()">只看中譯（答案先遮住）</button><button type="button" ' + btn + ' onclick="peekPassage()">看中譯和全文解答</button></div>');
     box.classList.add('show', 'nozh'); if(linkBtn) linkBtn.style.display = 'none';
     return;
   }
@@ -2547,17 +2584,29 @@ function gradeFull(){
   if(fullGraded) return;
   const items = window._fullCurrentItems;
   const empty = items.filter(x => { const e = document.getElementById('fsel_'+x.id); return e && !e.value; }).length;
-  if(empty && !confirm('還有 ' + empty + ' 格沒有選，確定要送出批改嗎？沒選的空格會算答錯。')) return;
-  let correctCount = 0;
+  const pkBlank = testMode ? 0 : items.filter(x => { const e = document.getElementById('fsel_'+x.id); return e && !e.value && _peeked[x.id]; }).length;
+  if(empty && !confirm(pkBlank
+    ? '還有 ' + empty + ' 格沒有選。其中看過全文解答的 ' + pkBlank + ' 格不列入紀錄，也不放進錯題本' + (empty > pkBlank ? '；其餘 ' + (empty - pkBlank) + ' 格會算答錯' : '') + '。確定要送出批改嗎？'
+    : '還有 ' + empty + ' 格沒有選，確定要送出批改嗎？沒選的空格會算答錯。')) return;
+  let correctCount = 0, pkAns = 0;
   let reviewHtml = '';
   items.forEach(it=>{
     const sel = document.getElementById('fsel_'+it.id);
     const chosen = sel.value;
     const isCorrect = chosen === it.answer;
-    if(isCorrect){ correctCount++; if(!testMode) removeWrong(it.id); }
+    const peekedF = !testMode && !!_peeked[it.id] && !!chosen;   // 看過全文解答的空格：不列入答對紀錄，答錯放進錯題本
+    const peekedBlank = !testMode && !!_peeked[it.id] && !chosen; // 看過解答又留空：不記任何紀錄，也不放進錯題本，之後作答仍算看過
+    if(peekedF) pkAns++;
+    if(peekedBlank){ /* 不記錄 */ }
+    else if(isCorrect){ correctCount++; if(!testMode && !peekedF) removeWrong(it.id); }
     else{ if(!testMode) addWrong(it.id); }
-    if(!testMode) addHistoryEntry(it, isCorrect);
-    noteAnswer(it, isCorrect);
+    if(peekedBlank){
+    } else if(peekedF){
+      if(rstats){ rstats.pk = (rstats.pk||0) + 1; if(!isCorrect) rstats.pw = (rstats.pw||0) + 1; }
+    } else {
+      if(!testMode) addHistoryEntry(it, isCorrect);
+      noteAnswer(it, isCorrect);
+    }
     sel.classList.add('graded', isCorrect ? 'correct' : 'wrong');
     sel.disabled = true;
     const accHtml = (typeof it.accuracyRate === 'number')
@@ -2579,7 +2628,10 @@ function gradeFull(){
   });
   items.forEach(x=>{ const e=document.getElementById('fsel_'+x.id); if(e && e.value){ if(testMode) memTest[x.id] = 1; else memDone[x.id] = 1; } });
   if(!testMode){ try{ if(window.SCProgress) SCProgress.markMany('gsat-cloze', items.filter(x=>{ const e=document.getElementById('fsel_'+x.id); return e && e.value; }).map(x=>x.id)); }catch(e){} }
+  if(!testMode){ try{ let ch=false; items.forEach(x=>{ const e=document.getElementById('fsel_'+x.id); if(e && e.value && _peeked[x.id]){ delete _peeked[x.id]; ch=true; } }); if(ch) savePeek(); }catch(e){} }
   document.getElementById('fullScore').textContent = correctCount+'／'+items.length;
+  const pkBlankN = items.filter(x => { const e = document.getElementById('fsel_'+x.id); return !testMode && e && !e.value && _peeked[x.id]; }).length;
+  if(pkAns || pkBlankN) reviewHtml = '<div class="fnote" style="margin-bottom:8px">' + (pkAns ? '上面的分數包含看過全文解答才作答的 '+pkAns+' 格；這 '+pkAns+' 格不列入答對紀錄。' : '') + (pkBlankN ? '看過全文解答又沒作答的 '+pkBlankN+' 格，不列入紀錄，也沒有放進錯題本；分數裡這些格算沒答對。' : '') + '</div>' + reviewHtml;
   document.getElementById('fullReviewList').innerHTML = reviewHtml;
   try{ if(window.IDIOMLINK) IDIOMLINK.run(document.querySelectorAll('#fullReviewList .fnote')); }catch(e){}
   const passage = PASSAGES[items[0] ? items[0].passageId : ''];
