@@ -511,12 +511,13 @@ details[open]:not(.sh) > summary::after{content:"－ 收合" !important;}
   mark.ht-target{background:#F4D774; color:#221F1A; padding:0 .12em; border-radius:2px; box-shadow:0 0 0 2px #C9971C;}
   @media print{mark.ht-target{background:none; color:inherit; padding:0; box-shadow:none;}}
   /* 連結的詞只在某一格的選項裡：框出那一格，不標選項 */
-  .full-select.ht-blank{box-shadow:0 0 0 3px #F4D774, 0 0 0 5px #C9971C;}
+  .full-select.ht-blank{border:3px solid #221F1A;}
+  @media screen and (prefers-color-scheme:dark){.full-select.ht-blank:not(.graded){border-color:#C9971C;}}
   .full-select.ht-blank:not(.graded){background-color:#F4D774; color:#221F1A;}
   .ht-bar{position:fixed; left:50%; transform:translateX(-50%); bottom:.8rem; z-index:9000; border:1px solid #C9971C; background:#221F1A; color:#fff; font-size:14px; line-height:1.5; padding:.1rem .9rem; border-radius:22px; box-shadow:0 2px 10px rgba(0,0,0,.3); width:max-content; max-width:92vw;}
   .ht-bar button{font:inherit; margin-left:.6rem; min-height:44px; background:none; border:0; color:#F4D774; cursor:pointer; text-decoration:underline;}
   @media screen{body:has(#full[style*="block"] .ht-bar){padding-bottom:6rem;}}
-  @media print{.full-select.ht-blank{box-shadow:none;} .ht-bar{display:none !important;}}
+  @media print{.ht-bar{display:none !important;}}
 </style>
 <style id="anti-copy">
 /* 防盜用措施（2026-10-14）：畫面浮水印、列印浮水印、頁尾授權聲明 */
@@ -1864,7 +1865,11 @@ function pointToBlank(pid, box, key, pat){
   const bar = document.createElement('div');
   bar.className = 'ht-bar';
   bar.setAttribute('role','status');
-  bar.appendChild(document.createTextNode(key + ' 出現在第 ' + hits.map(h => h.num).join('、') + ' 格（黃色框）的選項裡'));
+  bar.appendChild(document.createTextNode(key + ' 是第 ' + hits.map(h => h.num).join('、') + ' 格的選項之一，'));
+  const tail = document.createElement('span');
+  tail.style.whiteSpace = 'nowrap';
+  tail.textContent = '不一定是答案';
+  bar.appendChild(tail);
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = '取消標示';
