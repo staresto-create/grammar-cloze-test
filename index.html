@@ -508,6 +508,8 @@ details:not(.sh) > summary *::before, details:not(.sh) > summary *::after, detai
 details:not(.sh) > summary::after{content:"＋ 展開" !important; display:block !important; position:absolute !important; right:10px !important; top:50% !important; transform:translateY(-50%) !important; margin:0 !important; padding:2px 10px !important; border:1px solid currentColor !important; border-radius:999px !important; background:transparent !important; color:inherit !important; opacity:.85; font:400 12.5px/1.5 "Noto Sans TC",system-ui,sans-serif !important; letter-spacing:0 !important; text-transform:none !important; white-space:nowrap !important; text-decoration:none !important; width:auto !important; height:auto !important;}
 details[open]:not(.sh) > summary::after{content:"－ 收合" !important;}
 @media print{details:not(.sh) > summary::after{display:none !important;}}
+  mark.ht-target{background:#F4D774; color:#221F1A; padding:0 .12em; border-radius:2px; box-shadow:0 0 0 2px #C9971C;}
+  @media print{mark.ht-target{background:none; color:inherit; padding:0; box-shadow:none;}}
 </style>
 <style id="anti-copy">
 /* 防盜用措施（2026-10-14）：畫面浮水印、列印浮水印、頁尾授權聲明 */
@@ -1796,6 +1798,51 @@ function startFromQHash(){
   renderSingle();
   return true;
 }
+/* 連結帶 ?hl=詞 加 #full- 時，只在那一篇的文章裡把詞標成黃底；選單與列印用的選項不標。 */
+let _hlScrolled = false;
+function markLinkedWord(pid){
+  let key = '';
+  try{ key = (new URLSearchParams(location.search).get('hl') || '').trim(); }catch(e){}
+  if(!key) return;
+  let h = '';
+  try{ h = decodeURIComponent(location.hash || ''); }catch(e){ return; }
+  const m = h.match(/^#full-(.+)$/);
+  if(!m || m[1] !== pid) return;
+  const pat = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const re = new RegExp('(^|[^A-Za-z])(' + pat + ')(?![A-Za-z])', 'gi');
+  const box = document.getElementById('fullPassage');
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let n;
+  while((n = walker.nextNode())){
+    if(!n.parentElement.closest('select, .print-opts, .print-blank')) nodes.push(n);
+  }
+  let first = null;
+  nodes.forEach(t => {
+    const s = t.nodeValue;
+    const frag = document.createDocumentFragment();
+    let last = 0, hit;
+    re.lastIndex = 0;
+    while((hit = re.exec(s))){
+      const at = hit.index + hit[1].length;
+      frag.appendChild(document.createTextNode(s.slice(last, at)));
+      const mk = document.createElement('mark');
+      mk.className = 'ht-target';
+      mk.textContent = hit[2];
+      frag.appendChild(mk);
+      if(!first) first = mk;
+      last = at + hit[2].length;
+    }
+    if(!last) return;
+    frag.appendChild(document.createTextNode(s.slice(last)));
+    t.parentNode.replaceChild(frag, t);
+  });
+  if(first && !_hlScrolled){
+    _hlScrolled = true;
+    setTimeout(() => first.scrollIntoView({block:'center'}), 120);
+  }
+}
+
 /* #full- 整篇連結：落在這一篇，按「下一篇」順著整份試題的順序往下。只讀 hash、不寫 hash。 */
 function startFromFullHash(){
   const m = decodeURIComponent(location.hash || '').match(/^#full-(.+)$/);
@@ -2569,6 +2616,7 @@ function renderFull(){
   html += '<div class="print-opts">' + items.map(it => '<div class="po"><b>' + it.blankNum + '.</b> ' + ['A','B','C','D'].filter(L=>it.options[L]).map(L => '(' + L + ') ' + escapeHtml(it.options[L])).join('　') + '</div>').join('') + '</div>';
   document.getElementById('full').classList.remove('isGraded');
   document.getElementById('fullPassage').innerHTML = html;
+  markLinkedWord(pid);
 
   renderOutlineBox();
   document.getElementById('fullReview').style.display = 'none';
