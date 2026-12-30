@@ -510,6 +510,13 @@ details[open]:not(.sh) > summary::after{content:"－ 收合" !important;}
 @media print{details:not(.sh) > summary::after{display:none !important;}}
   mark.ht-target{background:#F4D774; color:#221F1A; padding:0 .12em; border-radius:2px; box-shadow:0 0 0 2px #C9971C;}
   @media print{mark.ht-target{background:none; color:inherit; padding:0; box-shadow:none;}}
+  /* 連結的詞只在某一格的選項裡：框出那一格，不標選項 */
+  .full-select.ht-blank{box-shadow:0 0 0 3px #F4D774, 0 0 0 5px #C9971C;}
+  .full-select.ht-blank:not(.graded){background-color:#F4D774; color:#221F1A;}
+  .ht-bar{position:fixed; left:50%; transform:translateX(-50%); bottom:.8rem; z-index:9000; border:1px solid #C9971C; background:#221F1A; color:#fff; font-size:14px; line-height:1.5; padding:.1rem .9rem; border-radius:22px; box-shadow:0 2px 10px rgba(0,0,0,.3); width:max-content; max-width:92vw;}
+  .ht-bar button{font:inherit; margin-left:.6rem; min-height:44px; background:none; border:0; color:#F4D774; cursor:pointer; text-decoration:underline;}
+  @media screen{body:has(#full[style*="block"] .ht-bar){padding-bottom:6rem;}}
+  @media print{.full-select.ht-blank{box-shadow:none;} .ht-bar{display:none !important;}}
 </style>
 <style id="anti-copy">
 /* 防盜用措施（2026-10-14）：畫面浮水印、列印浮水印、頁尾授權聲明 */
@@ -1801,6 +1808,7 @@ function startFromQHash(){
 /* 連結帶 ?hl=詞 加 #full- 時，只在那一篇的文章裡把詞標成黃底；選單與列印用的選項不標。 */
 let _hlScrolled = false;
 function markLinkedWord(pid){
+  document.querySelectorAll('#full .ht-bar').forEach(b => b.remove());
   let key = '';
   try{ key = (new URLSearchParams(location.search).get('hl') || '').trim(); }catch(e){}
   if(!key) return;
@@ -1837,10 +1845,33 @@ function markLinkedWord(pid){
     frag.appendChild(document.createTextNode(s.slice(last)));
     t.parentNode.replaceChild(frag, t);
   });
+  if(!first) first = pointToBlank(pid, box, key, pat);
   if(first && !_hlScrolled){
     _hlScrolled = true;
     setTimeout(() => first.scrollIntoView({block:'center'}), 120);
   }
+}
+
+/* 詞不在文章裡、只在某幾格的選項裡（可能正是答案）：框出那幾格、說明位置，不指出是哪個選項。回傳第一格。 */
+function pointToBlank(pid, box, key, pat){
+  const re = new RegExp('(^|[^A-Za-z])' + pat + '(?![A-Za-z])', 'i');
+  const hits = ITEMS.filter(it => it.passageId === pid && Object.values(it.options).some(o => re.test(o)))
+    .sort((a,b) => a.blankNum - b.blankNum)
+    .map(it => ({num: it.blankNum, el: box.querySelector('#fsel_' + CSS.escape(it.id))}))
+    .filter(h => h.el);
+  if(!hits.length) return null;
+  hits.forEach(h => h.el.classList.add('ht-blank'));
+  const bar = document.createElement('div');
+  bar.className = 'ht-bar';
+  bar.setAttribute('role','status');
+  bar.appendChild(document.createTextNode(key + ' 出現在第 ' + hits.map(h => h.num).join('、') + ' 格（黃色框）的選項裡'));
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '取消標示';
+  b.onclick = () => { hits.forEach(h => h.el.classList.remove('ht-blank')); bar.remove(); };
+  bar.appendChild(b);
+  document.getElementById('full').appendChild(bar);
+  return hits[0].el;
 }
 
 /* #full- 整篇連結：落在這一篇，按「下一篇」順著整份試題的順序往下。只讀 hash、不寫 hash。 */
