@@ -1108,7 +1108,7 @@ header .sub{text-wrap:balance;}
       </div>
       <div class="stats-actions">
         <button class="link-btn" id="reviewBtn" onclick="startWrongReview()">📕 只練錯題本</button>
-        <button class="link-btn" onclick="showScreen('history'); renderHistory();">📊 查看詳細記錄</button>
+        <button class="link-btn" onclick="showScreen('history'); renderHistory();">📊 查看詳細紀錄</button>
         <button class="link-btn" onclick="if(confirm('確定要清除學習歷程統計嗎？此動作無法復原（錯題本不會被清除）。')){clearHistory();}">清除學習歷程統計</button>
         <button class="link-btn" onclick="if(confirm('確定要清除錯題本嗎？此動作無法復原（學習歷程統計不會被清除）。')){localStorage.removeItem(WRONG_KEY);refreshWrongCount();}">清除錯題本</button>
       </div>
@@ -1124,7 +1124,7 @@ header .sub{text-wrap:balance;}
       <div class="full-score-label">整體正確率（<span id="histTotalAttempts"></span> 題）</div>
       <div class="sec-title">各文法點表現</div>
       <div id="histByCategory"></div>
-      <div class="sec-title">最近作答記錄</div>
+      <div class="sec-title">最近作答紀錄</div>
       <div id="histRecent"></div>
       <div class="next-row">
         <button class="ghost-btn" onclick="backHome()">← 回克漏字首頁</button>
@@ -1298,7 +1298,7 @@ function renderHistory(){
       <span class="hc-bar"><span class="hc-bar-fill" style="width:${pct}%"></span></span>
       <span class="hc-stat">${d.correct}/${d.total}（${pct}%）</span>
     </div>`;
-  }).join('') : '<div class="hist-row"><span class="hc-name">尚無作答記錄</span></div>';
+  }).join('') : '<div class="hist-row"><span class="hc-name">尚無作答紀錄</span></div>';
 
   const recent = hist.slice(-15).reverse();
   document.getElementById('histRecent').innerHTML = recent.length ? recent.map(h=>{
@@ -1308,7 +1308,7 @@ function renderHistory(){
       <span>${timeStr}　${escapeHtml(h.category)}</span>
       <span class="${h.correct?'hr-ok':'hr-no'}">${h.correct?'✓ 答對':'✕ 答錯'}</span>
     </div>`;
-  }).join('') : '<div class="hist-recent-item">尚無作答記錄</div>';
+  }).join('') : '<div class="hist-recent-item">尚無作答紀錄</div>';
 }
 
 async function init(){
