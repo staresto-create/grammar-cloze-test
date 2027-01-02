@@ -518,6 +518,7 @@ details[open]:not(.sh) > summary::after{content:"－ 收合" !important;}
   .ht-bar button{font:inherit; margin-left:.6rem; min-height:44px; background:none; border:0; color:#F4D774; cursor:pointer; text-decoration:underline;}
   @media screen{body:has(#full[style*="block"] .ht-bar){padding-bottom:6rem;}}
   @media print{.ht-bar{display:none !important;}}
+@media print{.noPrint{display:none!important}}
 </style>
 <style id="anti-copy">
 /* 防盜用措施（2026-10-14）：畫面浮水印、列印浮水印、頁尾授權聲明 */
@@ -565,6 +566,7 @@ function kkOpt(w){ w = String(w == null ? '' : w).trim(); return (window.KK && w
 }
 </style>
 <script src="https://staresto-create.github.io/JCEE-vocab-questions/progress.js"></script>
+<script src="https://staresto-create.github.io/JCEE-vocab-questions/fav.js" data-quiz></script>
 <script src="https://staresto-create.github.io/JCEE-vocab-questions/idiom-link.js" defer></script>
 <script src="https://staresto-create.github.io/JCEE-vocab-questions/resume.js" defer></script>
 <script src="https://staresto-create.github.io/JCEE-vocab-questions/start.js" defer></script>
@@ -677,6 +679,7 @@ header .sub{text-wrap:balance;}
         </div>
       </div>
       <button class="big-btn" style="margin-top:0;" onclick="startOrdered('asc')">開始這一回（由易到難，<span class="topPn">2</span> 篇）</button>
+      <p class="fav-tip" style="font-size:14px;line-height:1.7;margin:10px 0 0">⭐ <b>新功能</b>：遇到不熟的題目，作答後按「☆ 考前再看」就能收藏。<br><a href="https://staresto-create.github.io/JCEE-vocab-questions/review.html" style="display:inline-flex;align-items:center;min-height:44px;color:var(--link-crimson);font-weight:700">我的考前再看 →</a></p>
       <div class="alt-row">
         <button class="ghost-btn" onclick="startOrdered('desc')">由難到易（<span class="topPn">2</span> 篇）</button>
         <button class="ghost-btn" onclick="startOrdered('rand')">隨機（<span class="topPn">2</span> 篇）</button>
@@ -688,7 +691,7 @@ header .sub{text-wrap:balance;}
       <div id="progressHost" style="margin-top:12px;"></div>
       <p class="home-desc" id="passProg" style="margin:-6px 0 0; padding-left:14px; font-size:13px;"></p>
     </div>
-    <nav class="unitbar" id="unitbar" aria-label="本頁單元"><div class="ubrow"><span class="ublab">第一次使用？</span><a href="../JCEE-vocab-questions/howto.html">怎麼使用這個題庫</a><a href="../JCEE-vocab-questions/find.html">找功能</a></div><div class="ubrow"><span class="ublab">同一題庫</span><a href="y/">歷屆詳解總覽</a><a href="hard/">歷屆最難的 18 題</a><a href="map/">題目地圖</a></div><div class="ubrow"><span class="ublab">本頁單元</span><a href="#u-start">開始練習</a><a href="#u-topic">篩選文章主題</a><a href="#catFilterSection">篩選文法點</a><a href="#u-span">篩選線索範圍</a><a href="#u-year">篩選年份</a><a href="#adapt">改編練習</a></div><div class="ubnote">支援深色模式（夜間模式），會自動配合手機或電腦的外觀設定。</div></nav>
+    <nav class="unitbar" id="unitbar" aria-label="本頁單元"><div class="ubrow"><span class="ublab">第一次使用？</span><a href="../JCEE-vocab-questions/howto.html">怎麼使用這個題庫</a><a href="../JCEE-vocab-questions/find.html">找功能</a></div><div class="ubrow"><span class="ublab">同一題庫</span><a href="y/">歷屆詳解總覽</a><a href="hard/">歷屆最難的 18 題</a><a href="map/">題目地圖</a><a href="https://staresto-create.github.io/JCEE-vocab-questions/review.html">考前再看（我的收藏）</a></div><div class="ubrow"><span class="ublab">本頁單元</span><a href="#u-start">開始練習</a><a href="#u-topic">篩選文章主題</a><a href="#catFilterSection">篩選文法點</a><a href="#u-span">篩選線索範圍</a><a href="#u-year">篩選年份</a><a href="#adapt">改編練習</a></div><div class="ubnote">支援深色模式（夜間模式），會自動配合手機或電腦的外觀設定。</div></nav>
     <div data-start-here id="start-here"></div>
     <script>if(/[?&]start=([abcd])(?:&|#|$)/.test(location.search)&&!location.hash)document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){document.getElementById('start-here').scrollIntoView();},0);});</script>
     <p class="home-desc print-note" style="margin:0 0 14px"><b>想用紙本練習？</b>進到題目畫面後，按最上方的「🖨️ 列印成考卷」，印出來就是考卷：空格留白，不含答案、解析和提示。手機和電腦都能印（也可以存成 PDF）。</p>
@@ -1147,12 +1150,14 @@ header .sub{text-wrap:balance;}
       <span class="q-tag" id="singleYearTag"></span><span class="q-tag cat" id="singleCatTag"></span><span class="q-tag span" id="singleSpanTag"></span><!--DIFFTAG-S--><span class="q-tag diff" id="singleVocabTag"></span><span class="q-tag diff" id="singleLoadTag"></span><!--DIFFTAG-E-->
       <div class="passage-text" id="singlePassage"></div>
       <div class="options" id="singleOptions"></div>
+      <p class="noPrint" id="favHint" style="font-size:13px;margin:6px 0;opacity:.85">作答後可以按「☆ 考前再看」，收藏這一題。</p>
       <div class="context-row">
         <span class="context-btn" id="viewFullLink" onclick="toggleFullPassageView()"><span class="icon">🔍</span><span id="viewFullLinkText">看不懂嗎？點這裡看上下文</span></span>
       </div>
       <div class="translation-box" id="singleTranslation"></div>
       <div class="explain" id="singleExplain">
         <div class="note" id="singleNote"></div>
+        <div id="singleFav" class="noPrint"></div>
         <div class="why-box" id="singleWhy"></div>
         <div class="acc-tag" id="singleAccTag"></div>
         <div class="note-box" id="singleNoteBox"></div>
@@ -2247,6 +2252,22 @@ function renderProgress(){
   try{ if(window.SCProgress) SCProgress.mountBar(document.getElementById('progressHost'), 'gsat-cloze', HIST_IDS); }catch(e){}
 }
 
+/* 考前再看：存題號和空格所在的那一句，考前再看頁的答案預設收合，回頭可以重做一次 */
+function favData(it){
+  const passage = PASSAGES[it.passageId];
+  const t = passage.text, r = extractSentence(t, it.blankNum);
+  let from = r.start, to = r.end;
+  if(it.contextSpan && it.contextSpan !== '句內'){   // 跨句、篇章：多帶前一句；空格在第一句時帶後一句
+    const cut = /[.!?][”"’']?\s+(?=[A-Z"“])/g; let m, prev = 0, last = 0;
+    while((m = cut.exec(t)) !== null && m.index + m[0].length <= r.start){ prev = last; last = m.index + m[0].length; }
+    if(r.start > 0) from = prev;
+    else { const n = t.slice(r.end).match(/^\s*[\s\S]*?[.!?][”"’']?(?=\s+[A-Z"“]|\s*$)/); if(n) to = r.end + n[0].length; }
+  }
+  const s = t.slice(from, to).trim()
+    .replace(/\{(\d+)\}/g, (m, n) => +n === it.blankNum ? '__(' + n + ')__' : '____');
+  return { id: it.id, a: '(' + it.answer + ') ' + it.options[it.answer], n: it.explanation || '', w: yearLabel(it.year, passage).replace(/^(\d+ 年)$/, '$1學測').replace(/年(補考|試辦考試)/, '年學測$1') + ' 第 ' + it.blankNum + ' 題', g: s };
+}
+
 function extractSentence(text, blankNum){
   const token = '{'+blankNum+'}';
   const idx = text.indexOf(token);
@@ -2311,6 +2332,7 @@ function toggleClamp(el){
 function renderSingle(){
   _forceZh = false; _fullViewExpanded = false; _zhOnly = false;
   singleAnswered = false;
+  { const h = document.getElementById('favHint'); if(h) h.style.display = (window.SCFav && !testMode) ? '' : 'none'; }
   const it = singleQueue[singleIdx];
   const passage = PASSAGES[it.passageId];
   const allNums = ITEMS.filter(x=>x.passageId===it.passageId).map(x=>x.blankNum);
@@ -2408,6 +2430,11 @@ function answerSingle(letter){
     : '正解是 '+it.answer+'（'+it.options[it.answer]+'）－文法點：'+it.category;
   if(peekedNow) document.getElementById('singleNote').textContent += correct ? '（你看過這一篇的全文解答，這一格答對也不列入答對紀錄；如果它在錯題本裡，會繼續留著）' : '（你看過這一篇的全文解答，這一格不列入答對紀錄；答錯一樣放進錯題本）';
   document.getElementById('singleExplain').classList.add('show');
+  { const fb = document.getElementById('singleFav'); fb.textContent = '';
+    if(window.SCFav){
+      fb.appendChild(SCFav.button('gsat-cloze', favData(it), true));
+      const sm = document.createElement('small'); sm.style.cssText = 'display:block;font-size:12px;opacity:.8;margin:0 0 8px;line-height:1.6'; sm.textContent = SCFav.note; fb.appendChild(sm);
+    } }
   document.getElementById('singleNextBtn').style.display = '';
   document.getElementById('singleReportId').textContent = '題目編號：'+it.id+'（已自動幫你填到回報表單裡）';
   document.getElementById('reportLink').href =
@@ -2758,7 +2785,7 @@ function gradeFull(){
     const discHtml = it.discriminationNote ? `<span class="fnote" style="color:var(--gold-ink);">🔶 ${it.discriminationNote.replace(/\n/g,'<br>')}</span>` : '';
     reviewHtml += `<div class="full-review-item">
       <span class="fn">#${it.blankNum}</span>
-      <span>${isCorrect ? '✓ 正確' : '✕ 正解 '+it.answer+'（'+escapeHtml(it.options[it.answer])+'）'}<span class="fcat">${escapeHtml(it.category)}</span>${spanHtml}${accHtml}${noteHtml}${discHtml}</span>
+      <span>${isCorrect ? '✓ 正確' : '✕ 正解 '+it.answer+'（'+escapeHtml(it.options[it.answer])+'）'}<span class="fcat">${escapeHtml(it.category)}</span>${spanHtml}${accHtml}${noteHtml}${discHtml}<span class="ffav noPrint" data-id="${it.id}"></span></span>
     </div>`;
   });
   items.forEach(x=>{ const e=document.getElementById('fsel_'+x.id); if(e && e.value){ if(testMode) memTest[x.id] = 1; else memDone[x.id] = 1; } });
@@ -2768,6 +2795,16 @@ function gradeFull(){
   const pkBlankN = items.filter(x => { const e = document.getElementById('fsel_'+x.id); return !testMode && e && !e.value && _peeked[x.id]; }).length;
   if(pkAns || pkBlankN) reviewHtml = '<div class="fnote" style="margin-bottom:8px">' + (pkAns ? '上面的分數包含看過全文解答才作答的 '+pkAns+' 格；這 '+pkAns+' 格不列入答對紀錄。' : '') + (pkBlankN ? '看過全文解答又沒作答的 '+pkBlankN+' 格，不列入紀錄，也沒有放進錯題本；分數裡這些格算沒答對。' : '') + '</div>' + reviewHtml;
   document.getElementById('fullReviewList').innerHTML = reviewHtml;
+  if(window.SCFav){
+    const list = document.getElementById('fullReviewList');
+    list.querySelectorAll('.ffav').forEach(h => { const it = items.find(x => x.id === h.dataset.id); if(!it) return; const b = SCFav.button('gsat-cloze', favData(it)); b.style.cssText = 'display:block';
+      b.querySelector('button').style.cssText = 'font-size:13px;padding:0 14px;min-height:44px;margin:0';
+      h.style.display = 'block'; h.appendChild(b); });
+    const head = document.createElement('div'); head.className = 'noPrint'; head.style.cssText = 'font-size:12.5px;line-height:1.7;margin:0 0 8px';
+    head.innerHTML = (testMode ? '' : '答錯的題目會自動放進錯題本。') + '不論對錯，考前想再看的題目，都可以按「☆ 考前再看」收藏。<br><a href="https://staresto-create.github.io/JCEE-vocab-questions/review.html" style="display:inline-flex;align-items:center;min-height:44px;color:inherit">我的考前再看 →</a>';
+    const sm = document.createElement('small'); sm.style.cssText = 'display:block;opacity:.8'; sm.textContent = SCFav.note; head.appendChild(sm);
+    list.insertBefore(head, list.firstChild);
+  }
   try{ if(window.IDIOMLINK) IDIOMLINK.run(document.querySelectorAll('#fullReviewList .fnote')); }catch(e){}
   const passage = PASSAGES[items[0] ? items[0].passageId : ''];
   document.getElementById('fullTranslation').innerHTML = (passage && passage.zh) ? escapeHtml(passage.zh) : '（無中譯）';
